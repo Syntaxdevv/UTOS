@@ -15,13 +15,9 @@ class PairingSecretService {
     }
 
     final clientModulus = _bigIntToBytes(clientPublicKey.modulus!);
-
     final clientExponent = _bigIntToBytes(clientPublicKey.exponent!);
-
     final serverModulus = _bigIntToBytes(serverPublicKey.modulus!);
-
     final serverExponent = _bigIntToBytes(serverPublicKey.exponent!);
-
     final codeBytes = _hexToBytes(pairingCode.substring(2));
 
     final input = <int>[

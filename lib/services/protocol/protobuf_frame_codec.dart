@@ -26,8 +26,7 @@ class ProtobufFrameCodec {
 
 class ProtobufFrameDecoder {
   static const int maxMessageSize = ProtobufFrameCodec.maxMessageSize;
-  static const int maxLengthPrefixSize =
-      ProtobufFrameCodec.maxLengthPrefixSize;
+  static const int maxLengthPrefixSize = ProtobufFrameCodec.maxLengthPrefixSize;
   static const int maxBufferedSize = maxMessageSize + maxLengthPrefixSize;
 
   final List<int> _buffer = [];
@@ -47,7 +46,9 @@ class ProtobufFrameDecoder {
       if (header == null) {
         break;
       }
+
       final (messageLength, prefixLength) = header;
+
       if (messageLength > maxMessageSize) {
         throw const FormatException('Protobuf message is too large.');
       }
