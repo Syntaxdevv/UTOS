@@ -14,6 +14,9 @@ Android TV remote control application built with Flutter.
 - Saved device management
 - Connection management
 - Remote history
+- Haptic Feedback – Optional vibration feedback for supported interactions.
+- Button Sounds – Optional interface sounds for remote controls.
+
 
 ## Tech Stack
 
