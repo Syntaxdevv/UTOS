@@ -4,7 +4,6 @@ class ProtobufFrameCodec {
   static const int maxMessageSize = 1024 * 1024;
   static const int maxLengthPrefixSize = 5;
 
-  /// Adds a varint length prefix to a serialized protobuf message.
   static Uint8List encodeFrame(List<int> messageBytes) {
     if (messageBytes.length > maxMessageSize) {
       throw const FormatException('Protobuf message is too large.');
@@ -27,23 +26,12 @@ class ProtobufFrameCodec {
 
 class ProtobufFrameDecoder {
   static const int maxMessageSize = ProtobufFrameCodec.maxMessageSize;
-
-  static const int maxLengthPrefixSize = ProtobufFrameCodec.maxLengthPrefixSize;
-
-  /// Maximum incomplete frame data retained by the decoder.
+  static const int maxLengthPrefixSize =
+      ProtobufFrameCodec.maxLengthPrefixSize;
   static const int maxBufferedSize = maxMessageSize + maxLengthPrefixSize;
 
   final List<int> _buffer = [];
 
-  /// Receives TCP chunks and returns all complete protobuf messages.
-  ///
-  /// Supports:
-  /// - Fragmented messages.
-  /// - Multiple messages in one chunk.
-  /// - Multi-byte varint length prefixes.
-  /// - Empty protobuf messages.
-  ///
-  /// Throws [FormatException] when a frame is invalid or oversized.
   List<Uint8List> addChunk(List<int> chunk) {
     if (chunk.isEmpty) {
       return [];
@@ -59,9 +47,7 @@ class ProtobufFrameDecoder {
       if (header == null) {
         break;
       }
-
       final (messageLength, prefixLength) = header;
-
       if (messageLength > maxMessageSize) {
         throw const FormatException('Protobuf message is too large.');
       }
@@ -77,8 +63,6 @@ class ProtobufFrameDecoder {
       _buffer.removeRange(0, frameEnd);
     }
 
-    // A valid incomplete frame cannot exceed the maximum
-    // message size plus its maximum length prefix.
     if (_buffer.length > maxBufferedSize) {
       throw const FormatException(
         'Protobuf receive buffer exceeded the maximum size.',
@@ -88,10 +72,6 @@ class ProtobufFrameDecoder {
     return messages;
   }
 
-  /// Attempts to decode a 32-bit unsigned varint length prefix.
-  ///
-  /// Returns null when the prefix is incomplete.
-  /// Throws [FormatException] when the prefix is invalid.
   (int, int)? _tryReadLength() {
     var result = 0;
 
@@ -106,8 +86,6 @@ class ProtobufFrameDecoder {
         throw const FormatException('Invalid protobuf length prefix.');
       }
 
-      // A 32-bit varint can only use the lowest
-      // four bits of its fifth byte.
       if (i == 4 && (byte & 0xF0) != 0) {
         throw const FormatException('Invalid protobuf length prefix.');
       }
@@ -122,7 +100,6 @@ class ProtobufFrameDecoder {
     throw const FormatException('Invalid protobuf length prefix.');
   }
 
-  /// Clears any incomplete buffered data.
   void reset() {
     _buffer.clear();
   }

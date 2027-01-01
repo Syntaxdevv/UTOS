@@ -1,8 +1,6 @@
 import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../services/remote/android_tv_remote_service.dart';
 import '../../services/protocol/messages/remotemessage.pb.dart';
 
@@ -52,6 +50,13 @@ class _QuickPhrase {
 class _KeyboardScreenState extends State<KeyboardScreen> {
   static const _storageKey = 'utos_quick_phrases_v1';
 
+  static const _background = Color(0xFF080808);
+  static const _surface = Color(0xFF151515);
+  static const _border = Color(0xFF292929);
+  static const _textColor = Color(0xFFFFFFFF);
+  static const _muted = Color(0xFF888888);
+  static const _secondarySurface = Color(0xFF202020);
+
   static final List<_QuickPhrase> _defaults = [
     _QuickPhrase(
       id: 'default_1',
@@ -95,6 +100,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
   final FocusNode _focusNode = FocusNode();
 
   List<_QuickPhrase> _phrases = [];
+
   bool _isLoading = true;
   bool _isSending = false;
   bool _numericMode = false;
@@ -159,7 +165,6 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     final selection = current.selection;
 
     final start = selection.isValid ? selection.start : current.text.length;
-
     final end = selection.isValid ? selection.end : current.text.length;
 
     final updatedText = current.text.replaceRange(start, end, text);
@@ -209,14 +214,17 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
       if (!mounted) return;
 
       setState(() => _isSending = false);
-
       _showMessage('Unable to send text to your TV.');
     }
   }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: _secondarySurface,
+      ),
     );
   }
 
@@ -224,7 +232,7 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF15171C),
+      backgroundColor: _surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -312,68 +320,82 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const background = Color(0xFF0B0C0F);
-    const textColor = Color(0xFFF3F3F5);
-    const muted = Color(0xFF92949D);
-    const accent = Color(0xFF6C9EFF);
-    const border = Color(0xFF30333B);
-    const surface = Color(0xFF191B20);
-
-    final visiblePhrases = _phrases
+    final favoritePhrases = _phrases
         .where((phrase) => phrase.favorite)
         .take(6)
         .toList();
 
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: _background,
       appBar: AppBar(
-        backgroundColor: background,
+        backgroundColor: _background,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
+          onPressed: () => Navigator.pop(context),
           icon: const Icon(
             Icons.arrow_back_rounded,
-            color: textColor,
-            size: 27,
+            color: _textColor,
+            size: 24,
           ),
-          onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'Keyboard',
           style: TextStyle(
-            color: textColor,
-            fontSize: 22,
-            fontWeight: FontWeight.w500,
+            color: _textColor,
+            fontSize: 19,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        actions: [
+          IconButton(
+            onPressed: _openPhraseManager,
+            tooltip: 'Manage Quick Text',
+            icon: const Icon(Icons.tune_rounded, color: _muted, size: 21),
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
       body: SafeArea(
         top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
           children: [
-            const Text(
-              'Type on your TV',
-              style: TextStyle(
-                color: textColor,
-                fontSize: 19,
-                fontWeight: FontWeight.w600,
-              ),
+            Row(
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _remote.isReady
+                        ? const Color(0xFFBDBDBD)
+                        : const Color(0xFF555555),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _remote.isReady ? 'TV connected' : 'TV disconnected',
+                  style: const TextStyle(color: _muted, fontSize: 12),
+                ),
+                const Spacer(),
+                Text(
+                  '${_controller.text.length}/256',
+                  style: const TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Select a text field on your TV first, then type using your phone.',
-              style: TextStyle(color: muted, fontSize: 14, height: 1.5),
-            ),
-            const SizedBox(height: 25),
+
+            const SizedBox(height: 14),
+
             TextField(
               controller: _controller,
               focusNode: _focusNode,
               autofocus: true,
               enabled: !_isSending,
               maxLength: 256,
-              maxLines: 3,
-              minLines: 1,
+              maxLines: 4,
+              minLines: 3,
               keyboardType: _numericMode
                   ? TextInputType.number
                   : TextInputType.text,
@@ -381,165 +403,168 @@ class _KeyboardScreenState extends State<KeyboardScreen> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _submitText(),
               style: const TextStyle(
-                color: textColor,
-                fontSize: 17,
+                color: _textColor,
+                fontSize: 16,
                 height: 1.5,
               ),
-              cursorColor: accent,
+              cursorColor: Colors.white,
               decoration: InputDecoration(
-                hintText: 'Type something for your TV',
-                hintStyle: const TextStyle(color: muted),
+                hintText: 'Type something for your TV...',
+                hintStyle: const TextStyle(color: _muted, fontSize: 14),
                 counterText: '',
                 filled: true,
-                fillColor: surface,
-                contentPadding: const EdgeInsets.all(17),
+                fillColor: _surface,
+                contentPadding: const EdgeInsets.all(18),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: border),
+                  borderSide: const BorderSide(color: _border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: border),
+                  borderSide: const BorderSide(color: _border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: accent),
+                  borderSide: const BorderSide(color: Color(0xFF777777)),
                 ),
               ),
             ),
+
             const SizedBox(height: 8),
+
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  _remote.isReady ? 'TV connected' : 'TV disconnected',
-                  style: TextStyle(
-                    color: _remote.isReady ? Colors.greenAccent : muted,
-                    fontSize: 12,
+                TextButton.icon(
+                  onPressed: _isSending ? null : _clearText,
+                  icon: const Icon(Icons.close_rounded, size: 17),
+                  label: const Text('Clear'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: _muted,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                 ),
-                Text(
-                  '${_controller.text.length}/256',
-                  style: const TextStyle(color: muted, fontSize: 12),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _numericMode = !_numericMode;
+                    });
+
+                    _focusNode.requestFocus();
+                  },
+                  icon: const Icon(Icons.dialpad_rounded, size: 17),
+                  label: Text(_numericMode ? 'ABC Mode' : '123 Mode'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: _muted,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
+
+            const SizedBox(height: 26),
+
             Row(
               children: [
                 const Expanded(
                   child: Text(
                     'Quick Text',
                     style: TextStyle(
-                      color: textColor,
-                      fontSize: 17,
+                      color: _textColor,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                TextButton.icon(
+                TextButton(
                   onPressed: _openPhraseManager,
-                  icon: const Icon(Icons.tune_rounded, size: 17),
-                  label: const Text('Manage'),
-                  style: TextButton.styleFrom(foregroundColor: accent),
+                  style: TextButton.styleFrom(foregroundColor: _muted),
+                  child: const Text('Manage'),
                 ),
               ],
             ),
+
             const SizedBox(height: 10),
+
             if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Center(child: CircularProgressIndicator()),
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                ),
               )
-            else if (visiblePhrases.isEmpty)
+            else if (favoritePhrases.isEmpty)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: surface,
+                  color: _surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: border),
+                  border: Border.all(color: _border),
                 ),
                 child: const Text(
-                  'No favorite phrases yet. Open Manage to add or favorite phrases.',
-                  style: TextStyle(color: muted, fontSize: 13),
+                  'No favorite phrases yet.',
+                  style: TextStyle(color: _muted, fontSize: 13),
                 ),
               )
             else
               Wrap(
                 spacing: 8,
-                runSpacing: 9,
-                children: visiblePhrases.map((phrase) {
+                runSpacing: 8,
+                children: favoritePhrases.map((phrase) {
                   return ActionChip(
-                    label: Text(phrase.title),
+                    onPressed: () => _insertPhrase(phrase.text),
+                    backgroundColor: _surface,
+                    side: const BorderSide(color: _border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     avatar: const Icon(
                       Icons.star_rounded,
-                      size: 16,
-                      color: accent,
+                      size: 15,
+                      color: Colors.white,
                     ),
-                    onPressed: () => _insertPhrase(phrase.text),
-                    backgroundColor: surface,
-                    side: const BorderSide(color: border),
-                    labelStyle: const TextStyle(color: textColor),
+                    label: Text(
+                      phrase.title,
+                      style: const TextStyle(color: _textColor, fontSize: 13),
+                    ),
                   );
                 }).toList(),
               ),
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _isSending ? null : _clearText,
-                    icon: const Icon(Icons.close_rounded, size: 19),
-                    label: const Text('Clear'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: muted,
-                      side: const BorderSide(color: border),
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _numericMode = !_numericMode;
-                      });
 
-                      _focusNode.requestFocus();
-                    },
-                    icon: Icon(
-                      _numericMode
-                          ? Icons.keyboard_rounded
-                          : Icons.dialpad_rounded,
-                      size: 19,
-                    ),
-                    label: Text(_numericMode ? 'ABC Mode' : '123 Mode'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: accent,
-                      side: const BorderSide(color: border),
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 30),
+
             SizedBox(
-              width: double.infinity,
+              height: 54,
               child: FilledButton.icon(
                 onPressed: _isSending ? null : _submitText,
-                icon: const Icon(Icons.keyboard_return_rounded),
-                label: const Text(
-                  'Send to TV',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                icon: _isSending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          color: Colors.black,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.send_rounded, size: 19),
+                label: Text(
+                  _isSending ? 'Sending...' : 'Send to TV',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  backgroundColor: Colors.white,
+                  foregroundColor: Colors.black,
+                  disabledBackgroundColor: const Color(0xFF777777),
+                  disabledForegroundColor: Colors.black,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(13),
                   ),
                 ),
               ),
@@ -578,6 +603,12 @@ class _PhraseManager extends StatefulWidget {
 }
 
 class _PhraseManagerState extends State<_PhraseManager> {
+  static const _background = Color(0xFF151515);
+  static const _surface = Color(0xFF202020);
+  static const _border = Color(0xFF303030);
+  static const _textColor = Colors.white;
+  static const _muted = Color(0xFF888888);
+
   final TextEditingController _searchController = TextEditingController();
 
   String _search = '';
@@ -597,10 +628,18 @@ class _PhraseManagerState extends State<_PhraseManager> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF191B20),
+              backgroundColor: _background,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: _border),
+              ),
               title: Text(
                 phrase == null ? 'Add Quick Text' : 'Edit Quick Text',
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(
+                  color: _textColor,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -608,27 +647,28 @@ class _PhraseManagerState extends State<_PhraseManager> {
                   children: [
                     TextField(
                       controller: titleController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: const InputDecoration(
-                        labelText: 'Title',
-                        hintText: 'Example: My YouTube',
+                      style: const TextStyle(color: _textColor),
+                      decoration: _dialogInputDecoration(
+                        'Title',
+                        'Example: My YouTube',
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     TextField(
                       controller: textController,
                       maxLines: 3,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: const InputDecoration(
-                        labelText: 'Text to insert',
-                        hintText: 'Enter your phrase',
+                      style: const TextStyle(color: _textColor),
+                      decoration: _dialogInputDecoration(
+                        'Text to insert',
+                        'Enter your phrase',
                       ),
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       initialValue: category,
-                      dropdownColor: const Color(0xFF22242A),
-                      decoration: const InputDecoration(labelText: 'Category'),
+                      dropdownColor: _surface,
+                      style: const TextStyle(color: _textColor, fontSize: 14),
+                      decoration: _dialogInputDecoration('Category', ''),
                       items: _categories.map((item) {
                         return DropdownMenuItem<String>(
                           value: item,
@@ -651,7 +691,7 @@ class _PhraseManagerState extends State<_PhraseManager> {
                   onPressed: () {
                     Navigator.pop(dialogContext, false);
                   },
-                  child: const Text('Cancel'),
+                  child: const Text('Cancel', style: TextStyle(color: _muted)),
                 ),
                 FilledButton(
                   onPressed: () {
@@ -662,6 +702,10 @@ class _PhraseManagerState extends State<_PhraseManager> {
 
                     Navigator.pop(dialogContext, true);
                   },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                  ),
                   child: const Text('Save'),
                 ),
               ],
@@ -690,34 +734,58 @@ class _PhraseManagerState extends State<_PhraseManager> {
     textController.dispose();
   }
 
+  InputDecoration _dialogInputDecoration(String label, String hint) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint.isEmpty ? null : hint,
+      labelStyle: const TextStyle(color: _muted),
+      hintStyle: const TextStyle(color: _muted),
+      filled: true,
+      fillColor: _surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: _border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: _border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Colors.white),
+      ),
+    );
+  }
+
   Future<void> _confirmDelete(_QuickPhrase phrase) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF191B20),
+          backgroundColor: _background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: _border),
+          ),
           title: const Text(
             'Delete Quick Text?',
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(color: _textColor),
           ),
           content: Text(
             'Delete "${phrase.title}" from your saved phrases?',
-            style: const TextStyle(color: Color(0xFF92949D)),
+            style: const TextStyle(color: _muted),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context, false);
-              },
-              child: const Text('Cancel'),
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel', style: TextStyle(color: _muted)),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.pop(context, true);
-              },
+              onPressed: () => Navigator.pop(context, true),
               child: const Text(
                 'Delete',
-                style: TextStyle(color: Colors.redAccent),
+                style: TextStyle(color: Colors.white),
               ),
             ),
           ],
@@ -727,6 +795,47 @@ class _PhraseManagerState extends State<_PhraseManager> {
 
     if (confirmed == true) {
       await widget.onDelete(phrase);
+
+      if (mounted) {
+        setState(() {});
+      }
+    }
+  }
+
+  Future<void> _confirmRestoreDefaults() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: _background,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: _border),
+          ),
+          title: const Text(
+            'Restore default phrases?',
+            style: TextStyle(color: _textColor),
+          ),
+          content: const Text(
+            'This will replace your current phrases with the default list.',
+            style: TextStyle(color: _muted),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel', style: TextStyle(color: _muted)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Restore', style: TextStyle(color: _textColor)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      await widget.onRestoreDefaults();
 
       if (mounted) {
         setState(() {});
@@ -768,107 +877,121 @@ class _PhraseManagerState extends State<_PhraseManager> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF555861),
+                    color: const Color(0xFF555555),
                     borderRadius: BorderRadius.circular(5),
                   ),
                 ),
               ),
+
               const SizedBox(height: 22),
+
               Row(
                 children: [
                   const Expanded(
                     child: Text(
-                      'Quick Text Manager',
+                      'Quick Text',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
+                        color: _textColor,
+                        fontSize: 19,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   IconButton(
                     onPressed: () => _showPhraseDialog(),
-                    icon: const Icon(
-                      Icons.add_circle_outline_rounded,
-                      color: Color(0xFF6C9EFF),
-                    ),
                     tooltip: 'Add phrase',
+                    icon: const Icon(Icons.add_rounded, color: _textColor),
                   ),
                 ],
               ),
-              const SizedBox(height: 5),
-              const Text(
-                'Save frequently used text and insert it quickly.',
-                style: TextStyle(color: Color(0xFF92949D), fontSize: 13),
-              ),
-              const SizedBox(height: 18),
+
+              const SizedBox(height: 12),
+
               TextField(
                 controller: _searchController,
                 onChanged: (value) {
                   setState(() => _search = value);
                 },
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: _textColor, fontSize: 14),
                 decoration: InputDecoration(
                   hintText: 'Search phrases...',
+                  hintStyle: const TextStyle(color: _muted),
                   prefixIcon: const Icon(
                     Icons.search_rounded,
-                    color: Color(0xFF92949D),
+                    color: _muted,
+                    size: 20,
                   ),
                   filled: true,
-                  fillColor: const Color(0xFF202228),
+                  fillColor: _surface,
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 13,
+                    horizontal: 14,
+                  ),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
+                    borderRadius: BorderRadius.circular(11),
+                    borderSide: const BorderSide(color: _border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(11),
+                    borderSide: const BorderSide(color: _border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(11),
+                    borderSide: const BorderSide(color: Colors.white),
                   ),
                 ),
               ),
+
               const SizedBox(height: 14),
+
               Expanded(
                 child: filtered.isEmpty
                     ? const Center(
                         child: Text(
                           'No phrases found.',
-                          style: TextStyle(color: Color(0xFF92949D)),
+                          style: TextStyle(color: _muted),
                         ),
                       )
                     : ListView.separated(
                         itemCount: filtered.length,
                         separatorBuilder: (_, _) {
-                          return const Divider(
-                            color: Color(0xFF30333B),
-                            height: 1,
-                          );
+                          return const Divider(color: _border, height: 1);
                         },
                         itemBuilder: (context, index) {
                           final phrase = filtered[index];
 
                           return ListTile(
-                            contentPadding: EdgeInsets.zero,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 3,
+                            ),
                             title: Text(
                               phrase.title,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: _textColor,
                                 fontWeight: FontWeight.w500,
+                                fontSize: 14,
                               ),
                             ),
-                            subtitle: Text(
-                              '${phrase.category} · ${phrase.text}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFF92949D),
-                                fontSize: 12,
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                '${phrase.category} · ${phrase.text}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _muted,
+                                  fontSize: 12,
+                                ),
                               ),
                             ),
-                            onTap: () {
-                              widget.onInsert(phrase);
-                            },
+                            onTap: () => widget.onInsert(phrase),
                             trailing: PopupMenuButton<String>(
                               icon: const Icon(
-                                Icons.more_vert_rounded,
-                                color: Color(0xFF92949D),
+                                Icons.more_horiz_rounded,
+                                color: _muted,
                               ),
-                              color: const Color(0xFF25272E),
+                              color: const Color(0xFF202020),
                               onSelected: (value) async {
                                 if (value == 'favorite') {
                                   await widget.onToggleFavorite(phrase);
@@ -889,21 +1012,21 @@ class _PhraseManagerState extends State<_PhraseManager> {
                                     phrase.favorite
                                         ? 'Remove favorite'
                                         : 'Add favorite',
-                                    style: const TextStyle(color: Colors.white),
+                                    style: const TextStyle(color: _textColor),
                                   ),
                                 ),
                                 const PopupMenuItem(
                                   value: 'edit',
                                   child: Text(
                                     'Edit',
-                                    style: TextStyle(color: Colors.white),
+                                    style: TextStyle(color: _textColor),
                                   ),
                                 ),
                                 const PopupMenuItem(
                                   value: 'delete',
                                   child: Text(
                                     'Delete',
-                                    style: TextStyle(color: Colors.redAccent),
+                                    style: TextStyle(color: _textColor),
                                   ),
                                 ),
                               ],
@@ -912,54 +1035,23 @@ class _PhraseManagerState extends State<_PhraseManager> {
                         },
                       ),
               ),
+
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) {
-                      return AlertDialog(
-                        backgroundColor: const Color(0xFF191B20),
-                        title: const Text(
-                          'Restore default phrases?',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        content: const Text(
-                          'This will replace your current phrases with the default list.',
-                          style: TextStyle(color: Color(0xFF92949D)),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(context, false);
-                            },
-                            child: const Text('Cancel'),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(context, true);
-                            },
-                            child: const Text('Restore'),
-                          ),
-                        ],
-                      );
-                    },
-                  );
 
-                  if (confirmed == true) {
-                    await widget.onRestoreDefaults();
-
-                    if (mounted) {
-                      setState(() {});
-                    }
-                  }
-                },
-                icon: const Icon(Icons.restore_rounded),
-                label: const Text('Restore default phrases'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF92949D),
-                  side: const BorderSide(color: Color(0xFF30333B)),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _confirmRestoreDefaults,
+                  icon: const Icon(Icons.restore_rounded, size: 18),
+                  label: const Text('Restore default phrases'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _muted,
+                    side: const BorderSide(color: _border),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
                 ),
               ),
             ],

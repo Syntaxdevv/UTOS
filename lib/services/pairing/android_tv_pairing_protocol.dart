@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-
 import 'package:pointycastle/asymmetric/api.dart';
 import 'package:utos/services/pairing/pairing_secret_service.dart';
 import 'package:utos/services/protocol/messages/polo.pb.dart';

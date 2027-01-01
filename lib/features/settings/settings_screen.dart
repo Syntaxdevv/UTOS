@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../core/constants/app_colors.dart';
+import '../../services/button_sound_service.dart';
+import '../../services/haptic_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   final VoidCallback? onOpenDevices;
@@ -14,7 +15,48 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _hapticFeedback = true;
-  bool _buttonSound = false;
+  bool _buttonSound = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  void _loadSettings() {
+    setState(() {
+      _hapticFeedback = HapticService.instance.isEnabled;
+      _buttonSound = ButtonSoundService.instance.isEnabled;
+    });
+  }
+
+  Future<void> _setHapticFeedback(bool value) async {
+    setState(() {
+      _hapticFeedback = value;
+    });
+
+    await HapticService.instance.setEnabled(value);
+  }
+
+  Future<void> _setButtonSound(bool value) async {
+    setState(() {
+      _buttonSound = value;
+    });
+
+    await ButtonSoundService.instance.setEnabled(value);
+  }
+
+  Future<void> _resetSettings() async {
+    await HapticService.instance.setEnabled(true);
+    await ButtonSoundService.instance.setEnabled(true);
+
+    if (!mounted) return;
+
+    setState(() {
+      _hapticFeedback = true;
+      _buttonSound = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,11 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: Switch(
                 value: _hapticFeedback,
                 activeThumbColor: AppColors.primary,
-                onChanged: (value) {
-                  setState(() {
-                    _hapticFeedback = value;
-                  });
-                },
+                onChanged: _setHapticFeedback,
               ),
             ),
             _SettingsItem(
@@ -78,11 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: Switch(
                 value: _buttonSound,
                 activeThumbColor: AppColors.primary,
-                onChanged: (value) {
-                  setState(() {
-                    _buttonSound = value;
-                  });
-                },
+                onChanged: _setButtonSound,
               ),
               showDivider: false,
             ),
@@ -248,12 +282,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () {
-                setState(() {
-                  _hapticFeedback = true;
-                  _buttonSound = false;
-                });
+              onPressed: () async {
                 Navigator.pop(dialogContext);
+                await _resetSettings();
               },
               child: const Text(
                 'Reset',

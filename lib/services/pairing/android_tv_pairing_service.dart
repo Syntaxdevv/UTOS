@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -10,14 +9,12 @@ import 'package:utos/services/protocol/protobuf_frame_codec.dart';
 class AndroidTvPairingService {
   static const int pairingPort = 6467;
 
-  static const Duration connectionTimeout =
-      Duration(seconds: 10);
+  static const Duration connectionTimeout = Duration(seconds: 10);
 
   SecureSocket? _socket;
   StreamSubscription<Uint8List>? _subscription;
 
-  final ProtobufFrameDecoder _decoder =
-      ProtobufFrameDecoder();
+  final ProtobufFrameDecoder _decoder = ProtobufFrameDecoder();
 
   final StreamController<Uint8List> _messageController =
       StreamController<Uint8List>();
@@ -26,8 +23,7 @@ class AndroidTvPairingService {
 
   bool get isConnected => _socket != null;
 
-  String? get serverCertificatePem =>
-      _socket?.peerCertificate?.pem;
+  String? get serverCertificatePem => _socket?.peerCertificate?.pem;
   Future<bool> isReachable(String host) async {
     try {
       final socket = await Socket.connect(
@@ -50,9 +46,7 @@ class AndroidTvPairingService {
     required AndroidTvClientIdentity identity,
   }) async {
     if (_socket != null) {
-      throw StateError(
-        'A pairing connection is already active.',
-      );
+      throw StateError('A pairing connection is already active.');
     }
 
     _decoder.reset();
@@ -60,15 +54,11 @@ class AndroidTvPairingService {
     final context = SecurityContext(withTrustedRoots: true);
 
     context.useCertificateChainBytes(
-      Uint8List.fromList(
-        utf8.encode(identity.certificatePem),
-      ),
+      Uint8List.fromList(utf8.encode(identity.certificatePem)),
     );
 
     context.usePrivateKeyBytes(
-      Uint8List.fromList(
-        utf8.encode(identity.privateKeyPem),
-      ),
+      Uint8List.fromList(utf8.encode(identity.privateKeyPem)),
     );
 
     SecureSocket? socket;
@@ -84,8 +74,7 @@ class AndroidTvPairingService {
 
       final serverCertificate = socket.peerCertificate;
 
-      if (serverCertificate == null ||
-          serverCertificate.pem.isEmpty) {
+      if (serverCertificate == null || serverCertificate.pem.isEmpty) {
         throw const HandshakeException(
           'TV did not provide a server certificate.',
         );
@@ -96,26 +85,19 @@ class AndroidTvPairingService {
       _subscription = socket.listen(
         (chunk) {
           try {
-            final decodedMessages =
-                _decoder.addChunk(chunk);
+            final decodedMessages = _decoder.addChunk(chunk);
 
             for (final message in decodedMessages) {
               _messageController.add(message);
             }
           } catch (error, stackTrace) {
-            _messageController.addError(
-              error,
-              stackTrace,
-            );
+            _messageController.addError(error, stackTrace);
 
             disconnect();
           }
         },
         onError: (Object error, StackTrace stackTrace) {
-          _messageController.addError(
-            error,
-            stackTrace,
-          );
+          _messageController.addError(error, stackTrace);
 
           disconnect();
         },
@@ -137,13 +119,10 @@ class AndroidTvPairingService {
     final socket = _socket;
 
     if (socket == null) {
-      throw StateError(
-        'No active pairing connection.',
-      );
+      throw StateError('No active pairing connection.');
     }
 
-    final frame =
-        ProtobufFrameCodec.encodeFrame(messageBytes);
+    final frame = ProtobufFrameCodec.encodeFrame(messageBytes);
 
     socket.add(frame);
   }
@@ -160,7 +139,6 @@ class AndroidTvPairingService {
 
     _decoder.reset();
   }
-
 
   Future<void> dispose() async {
     await disconnect();

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../services/discovery/android_tv_discovery_service.dart';
 import '../pairing/pairing_screen.dart';
 import '../remotes/remotes_screen.dart';

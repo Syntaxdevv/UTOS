@@ -1,8 +1,6 @@
 import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pointycastle/asymmetric/api.dart';
-
 import 'package:utos/services/pairing/android_tv_pairing_protocol.dart';
 import 'package:utos/services/pairing/pairing_secret_service.dart';
 import 'package:utos/services/protocol/messages/polo.pb.dart';

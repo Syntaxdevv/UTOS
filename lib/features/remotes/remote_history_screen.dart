@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-
 import '../../services/storage/remote_history_storage.dart';
 
 const Color _background = Color(0xFF050505);

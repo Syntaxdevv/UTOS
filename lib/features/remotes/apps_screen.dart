@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../services/remote/android_tv_remote_service.dart';
 
 const Color _background = Color(0xFF000000);

@@ -84,11 +84,8 @@ void main() {
 
     test('handles a multi-byte length prefix', () {
       final decoder = ProtobufFrameDecoder();
-
       final payload = List<int>.filled(130, 0x01);
-
       final frame = [0x82, 0x01, ...payload];
-
       final messages = decoder.addChunk(frame);
 
       expect(messages, hasLength(1));

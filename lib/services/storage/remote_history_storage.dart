@@ -1,6 +1,4 @@
-
 import 'dart:convert';
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 class RemoteHistoryEntry {
@@ -60,9 +58,7 @@ class RemoteHistoryStorage {
             ),
           )
           .toList()
-        ..sort(
-          (a, b) => b.timestamp.compareTo(a.timestamp),
-        );
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     } catch (_) {
       return [];
     }
@@ -90,9 +86,7 @@ class RemoteHistoryStorage {
 
     await prefs.setString(
       _storageKey,
-      jsonEncode(
-        limitedHistory.map((item) => item.toJson()).toList(),
-      ),
+      jsonEncode(limitedHistory.map((item) => item.toJson()).toList()),
     );
   }
 

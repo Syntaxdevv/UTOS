@@ -1,13 +1,11 @@
 import 'dart:async';
-
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../services/remote/android_tv_remote_service.dart';
 import '../../services/protocol/messages/remotemessage.pb.dart';
 import '../../services/storage/remote_history_storage.dart';
-
+import '../../services/button_sound_service.dart';
+import '../../services/haptic_service.dart';
 import 'keyboard_screen.dart';
 import 'apps_screen.dart';
 import 'saved_controls_screen.dart';
@@ -56,18 +54,14 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
   };
 
   late RemoteConnectionState _connectionState;
-
   StreamSubscription<RemoteConnectionState>? _connectionSubscription;
-
   final RemoteHistoryStorage _historyStorage = RemoteHistoryStorage();
 
   List<String> _favoriteApps = [];
-
   bool _isTouchpadMode = false;
   bool _isRetrying = false;
   bool _hapticEnabled = true;
   bool _isLongPressActive = false;
-
   Offset _swipeOffset = Offset.zero;
 
   bool get _isConnected =>
@@ -101,17 +95,15 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
   @override
   void initState() {
     super.initState();
-
     _connectionState = widget.remoteService.connectionState;
+    _hapticEnabled = HapticService.instance.isEnabled;
 
     _connectionSubscription = widget.remoteService.connectionStates.listen((
       state,
     ) {
       if (!mounted) return;
-
       setState(() {
         _connectionState = state;
-
         if (state != RemoteConnectionState.disconnected) {
           _isRetrying = false;
         }
@@ -125,9 +117,7 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final saved = preferences.getStringList(_favoritesKey) ?? [];
-
       if (!mounted) return;
-
       setState(() {
         _favoriteApps = saved
             .where((name) => _favoriteAppLinks.containsKey(name))
@@ -140,20 +130,18 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   void _launchFavoriteApp(String name) {
     if (!_isConnected) return;
+    unawaited(ButtonSoundService.instance.play());
+    unawaited(HapticService.instance.light());
 
     final appLink = _favoriteAppLinks[name];
-
     if (appLink == null) return;
 
     try {
       widget.remoteService.launchAppLink(appLink);
-
       unawaited(_recordHistory(action: 'Open $name', category: 'Apps'));
     } catch (error) {
       debugPrint('UTOS FAVORITE APP ERROR: $error');
-
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Unable to open $name.'),
@@ -181,9 +169,7 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
   }
 
   Widget _buildFavoriteApps() {
-    if (_favoriteApps.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (_favoriteApps.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,7 +198,6 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (context, index) {
               final name = _favoriteApps[index];
-
               return Material(
                 color: _surface,
                 borderRadius: BorderRadius.circular(15),
@@ -253,14 +238,19 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
     );
   }
 
-  void _send(VoidCallback action) {
+  void _send(VoidCallback action, {bool strongHaptic = false}) {
     if (!_isConnected) return;
+    unawaited(ButtonSoundService.instance.play());
+    if (strongHaptic) {
+      unawaited(HapticService.instance.medium());
+    } else {
+      unawaited(HapticService.instance.light());
+    }
 
     try {
       action();
     } catch (_) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Unable to send command. Check your TV connection.'),
@@ -274,11 +264,10 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
     VoidCallback action, {
     required String historyAction,
     required String category,
+    bool strongHaptic = false,
   }) {
     if (!_isConnected) return;
-
-    _send(action);
-
+    _send(action, strongHaptic: strongHaptic);
     unawaited(_recordHistory(action: historyAction, category: category));
   }
 
@@ -299,14 +288,11 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   Future<void> _retryConnection() async {
     if (!_canRetry) return;
-
     setState(() => _isRetrying = true);
-
     try {
       await widget.remoteService.retryConnection();
     } catch (_) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Unable to reconnect to your TV.'),
@@ -314,9 +300,7 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
         ),
       );
     } finally {
-      if (mounted) {
-        setState(() => _isRetrying = false);
-      }
+      if (mounted) setState(() => _isRetrying = false);
     }
   }
 
@@ -354,7 +338,6 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   void _showNumberPad() {
     if (!_isConnected) return;
-
     final keys = <String, RemoteKeyCode>{
       '0': RemoteKeyCode.KEYCODE_0,
       '1': RemoteKeyCode.KEYCODE_1,
@@ -380,7 +363,6 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   void _openKeyboard() {
     if (!_isConnected) return;
-
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -391,7 +373,6 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   Future<void> _openApps() async {
     if (!_isConnected) return;
-
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -401,10 +382,7 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
         ),
       ),
     );
-
-    if (mounted) {
-      await _loadFavoriteApps();
-    }
+    if (mounted) await _loadFavoriteApps();
   }
 
   void _openSavedControls() {
@@ -421,9 +399,7 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   void _handleTouchpadSwipe(DragUpdateDetails details) {
     if (!_isConnected || _isLongPressActive) return;
-
     _swipeOffset += details.delta;
-
     if (_swipeOffset.distance < 38) return;
 
     final dx = _swipeOffset.dx;
@@ -454,26 +430,18 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
         category: 'Navigation',
       );
     }
-
-    if (_hapticEnabled) {
-      HapticFeedback.selectionClick();
-    }
-
     _swipeOffset = Offset.zero;
   }
 
   void _handleLongPressStart(LongPressStartDetails details) {
     if (!_isConnected) return;
-
     _isLongPressActive = true;
-
-    _send(() {
-      widget.remoteService.startLongPress(RemoteKeyCode.KEYCODE_DPAD_CENTER);
-    });
-
-    if (_hapticEnabled) {
-      HapticFeedback.mediumImpact();
-    }
+    _send(
+      () => widget.remoteService.startLongPress(
+        RemoteKeyCode.KEYCODE_DPAD_CENTER,
+      ),
+      strongHaptic: true,
+    );
   }
 
   void _handleLongPressEnd(LongPressEndDetails details) {
@@ -486,11 +454,10 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
 
   void _endLongPress() {
     if (!_isLongPressActive) return;
-
-    _send(() {
-      widget.remoteService.endLongPress(RemoteKeyCode.KEYCODE_DPAD_CENTER);
-    });
-
+    _send(
+      () =>
+          widget.remoteService.endLongPress(RemoteKeyCode.KEYCODE_DPAD_CENTER),
+    );
     _isLongPressActive = false;
   }
 
@@ -499,11 +466,8 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
       () => widget.remoteService.select(),
       historyAction: 'Select',
       category: 'Navigation',
+      strongHaptic: true,
     );
-
-    if (_hapticEnabled) {
-      HapticFeedback.lightImpact();
-    }
   }
 
   @override
@@ -598,13 +562,12 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
                 tooltip: _hapticEnabled
                     ? 'Disable haptic feedback'
                     : 'Enable haptic feedback',
-                onPressed: () {
-                  setState(() {
-                    _hapticEnabled = !_hapticEnabled;
-                  });
-
-                  if (_hapticEnabled) {
-                    HapticFeedback.selectionClick();
+                onPressed: () async {
+                  final enabled = !_hapticEnabled;
+                  setState(() => _hapticEnabled = enabled);
+                  await HapticService.instance.setEnabled(enabled);
+                  if (enabled) {
+                    await HapticService.instance.selection();
                   }
                 },
                 icon: Icon(
@@ -635,12 +598,8 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanUpdate: _handleTouchpadSwipe,
-                onPanEnd: (_) {
-                  _swipeOffset = Offset.zero;
-                },
-                onPanCancel: () {
-                  _swipeOffset = Offset.zero;
-                },
+                onPanEnd: (_) => _swipeOffset = Offset.zero,
+                onPanCancel: () => _swipeOffset = Offset.zero,
                 onTap: _handleTouchpadTap,
                 onLongPressStart: _handleLongPressStart,
                 onLongPressEnd: _handleLongPressEnd,
@@ -871,7 +830,6 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.maxWidth.clamp(200.0, 230.0).toDouble();
-
         return Center(
           child: SizedBox(
             width: size,
@@ -958,6 +916,7 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
                       () => widget.remoteService.select(),
                       historyAction: 'Select',
                       category: 'Navigation',
+                      strongHaptic: true,
                     ),
                     child: const Text(
                       'OK',
@@ -1246,11 +1205,8 @@ class _RemoteControlScreenState extends State<RemoteControlScreen> {
                       label: 'Remote History',
                       onTap: () {
                         Navigator.pop(sheetContext);
-
                         WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) {
-                            _openRemoteHistory();
-                          }
+                          if (mounted) _openRemoteHistory();
                         });
                       },
                     ),
@@ -1753,19 +1709,13 @@ class _NumberPadDialogState extends State<_NumberPadDialog> {
   void _pressNumber(String number) {
     final key = widget.numberKeys[number];
     if (key == null) return;
-
     widget.send(() => widget.remoteService.sendKey(key));
-
-    setState(() {
-      _enteredNumbers += number;
-    });
+    setState(() => _enteredNumbers += number);
   }
 
   void _deleteNumber() {
     if (_enteredNumbers.isEmpty) return;
-
     widget.send(() => widget.remoteService.deleteCharacter());
-
     setState(() {
       _enteredNumbers = _enteredNumbers.substring(
         0,
@@ -1860,9 +1810,7 @@ class _NumberPadDialogState extends State<_NumberPadDialog> {
                 _RemoteButton(
                   height: 55,
                   radius: 14,
-                  onTap: () {
-                    setState(() => _enteredNumbers = '');
-                  },
+                  onTap: () => setState(() => _enteredNumbers = ''),
                   child: const Text(
                     'Clear',
                     style: TextStyle(color: _text, fontSize: 12),

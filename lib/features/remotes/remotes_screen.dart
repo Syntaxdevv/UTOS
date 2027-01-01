@@ -1,6 +1,5 @@
 import 'package:basic_utils/basic_utils.dart';
 import 'package:material_ui/material_ui.dart';
-
 import '../../services/discovery/android_tv_discovery_service.dart';
 import '../../services/pairing/android_tv_certificate_service.dart';
 import '../../services/pairing/android_tv_public_key_service.dart';

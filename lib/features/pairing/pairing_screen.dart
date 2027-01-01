@@ -1,7 +1,5 @@
 import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
-
 import '../../services/pairing/android_tv_certificate_service.dart';
 import '../../services/pairing/android_tv_pairing_coordinator.dart';
 import '../../services/pairing/android_tv_pairing_protocol.dart';

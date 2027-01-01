@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pointycastle/asymmetric/api.dart';
-
 import 'package:utos/services/pairing/android_tv_certificate_service.dart';
 import 'package:utos/services/pairing/android_tv_pairing_coordinator.dart';
 import 'package:utos/services/pairing/android_tv_pairing_protocol.dart';

@@ -1,7 +1,5 @@
 import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
-
 import '../../services/remote/android_tv_remote_service.dart';
 
 const Color _background = Color(0xFF050505);

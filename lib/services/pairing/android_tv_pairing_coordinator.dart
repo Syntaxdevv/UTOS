@@ -1,9 +1,6 @@
-
 import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:pointycastle/asymmetric/api.dart';
-
 import 'package:utos/services/pairing/android_tv_certificate_service.dart';
 import 'package:utos/services/pairing/android_tv_pairing_protocol.dart';
 import 'package:utos/services/pairing/android_tv_pairing_service.dart';
@@ -25,10 +22,7 @@ class PairingCoordinatorState {
   final PairingCoordinatorStage stage;
   final String? error;
 
-  const PairingCoordinatorState({
-    required this.stage,
-    this.error,
-  });
+  const PairingCoordinatorState({required this.stage, this.error});
 }
 
 class AndroidTvPairingCoordinator {
@@ -85,10 +79,7 @@ class AndroidTvPairingCoordinator {
 
   bool get isPaired => _state.stage == PairingCoordinatorStage.paired;
 
-  Future<void> start({
-    required String host,
-    required String deviceName,
-  }) async {
+  Future<void> start({required String host, required String deviceName}) async {
     if (_disposed) {
       throw StateError('Pairing coordinator is disposed.');
     }
@@ -98,9 +89,7 @@ class AndroidTvPairingCoordinator {
     }
 
     if (host.trim().isEmpty || deviceName.trim().isEmpty) {
-      throw ArgumentError(
-        'Host and device name cannot be empty.',
-      );
+      throw ArgumentError('Host and device name cannot be empty.');
     }
 
     _host = host.trim();
@@ -119,10 +108,7 @@ class AndroidTvPairingCoordinator {
 
       debugPrint('UTOS PAIRING: Connecting to $_host:6467...');
 
-      await _pairingService.connect(
-        host: _host!,
-        identity: identity,
-      );
+      await _pairingService.connect(host: _host!, identity: identity);
 
       if (_disposed) {
         await _pairingService.disconnect();
@@ -131,11 +117,9 @@ class AndroidTvPairingCoordinator {
 
       debugPrint('UTOS PAIRING: TLS connection established.');
 
-      final serverCertificatePem =
-          _pairingService.serverCertificatePem;
+      final serverCertificatePem = _pairingService.serverCertificatePem;
 
-      if (serverCertificatePem == null ||
-          serverCertificatePem.trim().isEmpty) {
+      if (serverCertificatePem == null || serverCertificatePem.trim().isEmpty) {
         throw const FormatException(
           'Unable to obtain the TV server certificate.',
         );
@@ -169,11 +153,7 @@ class AndroidTvPairingCoordinator {
               _state.stage != PairingCoordinatorStage.savingDevice &&
               _state.stage != PairingCoordinatorStage.failed) {
             unawaited(
-              _fail(
-                StateError(
-                  'Pairing connection was closed unexpectedly.',
-                ),
-              ),
+              _fail(StateError('Pairing connection was closed unexpectedly.')),
             );
           }
         },
@@ -182,9 +162,7 @@ class AndroidTvPairingCoordinator {
 
       debugPrint('UTOS PAIRING: Sending pairing request...');
 
-      final request = _protocol.start(
-        clientName: 'UTOS',
-      );
+      final request = _protocol.start(clientName: 'UTOS');
 
       _sendMessage(request);
 
@@ -207,23 +185,17 @@ class AndroidTvPairingCoordinator {
     }
 
     if (!isWaitingForPairingCode) {
-      throw StateError(
-        'The TV is not ready for a pairing code.',
-      );
+      throw StateError('The TV is not ready for a pairing code.');
     }
 
     final clientPublicKey = _clientPublicKey;
     final serverPublicKey = _serverPublicKey;
 
     if (clientPublicKey == null || serverPublicKey == null) {
-      throw StateError(
-        'Pairing public keys are unavailable.',
-      );
+      throw StateError('Pairing public keys are unavailable.');
     }
 
-    _setState(
-      PairingCoordinatorStage.verifyingPairingCode,
-    );
+    _setState(PairingCoordinatorStage.verifyingPairingCode);
 
     try {
       debugPrint('UTOS PAIRING: Verifying pairing code...');
@@ -257,9 +229,7 @@ class AndroidTvPairingCoordinator {
     }
 
     try {
-      debugPrint(
-        'UTOS PAIRING: Received ${bytes.length} bytes.',
-      );
+      debugPrint('UTOS PAIRING: Received ${bytes.length} bytes.');
 
       final message = OuterMessage.fromBuffer(bytes);
 
@@ -270,9 +240,7 @@ class AndroidTvPairingCoordinator {
 
         _isSavingDevice = true;
 
-        _setState(
-          PairingCoordinatorStage.savingDevice,
-        );
+        _setState(PairingCoordinatorStage.savingDevice);
 
         unawaited(_savePairedDevice());
         return;
@@ -288,9 +256,7 @@ class AndroidTvPairingCoordinator {
       if (_protocol.isReadyForPairingCode) {
         debugPrint('UTOS PAIRING: Ready for pairing code.');
 
-        _setState(
-          PairingCoordinatorStage.waitingForPairingCode,
-        );
+        _setState(PairingCoordinatorStage.waitingForPairingCode);
       }
     } catch (error, stackTrace) {
       debugPrint('UTOS PAIRING MESSAGE ERROR: $error');
@@ -359,23 +325,15 @@ class AndroidTvPairingCoordinator {
       throw StateError('Pairing coordinator is disposed.');
     }
 
-    _pairingService.sendMessage(
-      message.writeToBuffer(),
-    );
+    _pairingService.sendMessage(message.writeToBuffer());
   }
 
-  void _setState(
-    PairingCoordinatorStage stage, {
-    String? error,
-  }) {
+  void _setState(PairingCoordinatorStage stage, {String? error}) {
     if (_disposed || _stateController.isClosed) {
       return;
     }
 
-    _state = PairingCoordinatorState(
-      stage: stage,
-      error: error,
-    );
+    _state = PairingCoordinatorState(stage: stage, error: error);
 
     _stateController.add(_state);
   }
@@ -392,10 +350,7 @@ class AndroidTvPairingCoordinator {
 
     debugPrint('UTOS PAIRING FAILED: $error');
 
-    _setState(
-      PairingCoordinatorStage.failed,
-      error: error.toString(),
-    );
+    _setState(PairingCoordinatorStage.failed, error: error.toString());
 
     try {
       await _messageSubscription?.cancel();
@@ -403,9 +358,7 @@ class AndroidTvPairingCoordinator {
 
       await _pairingService.disconnect();
     } catch (cleanupError, stackTrace) {
-      debugPrint(
-        'UTOS PAIRING CLEANUP ERROR: $cleanupError',
-      );
+      debugPrint('UTOS PAIRING CLEANUP ERROR: $cleanupError');
       debugPrintStack(stackTrace: stackTrace);
     }
   }

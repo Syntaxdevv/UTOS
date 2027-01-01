@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:flutter/foundation.dart';
-
 import 'package:utos/services/pairing/android_tv_certificate_service.dart';
 import 'package:utos/services/protocol/messages/remotemessage.pb.dart';
 import 'package:utos/services/protocol/protobuf_frame_codec.dart';
